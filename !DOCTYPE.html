@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MainPower Calc</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; }
+    .tab-active { 
+      border-bottom: 3px solid #10b981; 
+      color: #10b981; 
+      font-weight: 600; 
+    }
+    .btn-tensao-active { 
+      background-color: #10b981; 
+      color: white; 
+      border-color: #10b981; 
+    }
+    .table-container {
+      scrollbar-width: thin;
+      scrollbar-color: #10b981 #27272a;
+    }
+    .table-container::-webkit-scrollbar {
+      height: 8px;
+    }
+    .table-container::-webkit-scrollbar-thumb {
+      background-color: #10b981;
+      border-radius: 20px;
+    }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen pb-24">
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6">
+
+  <!-- Cabeçalho -->
+  <div class="pt-6 pb-4">
+    <h1 class="text-3xl sm:text-4xl font-bold text-emerald-500">MainPower Calc</h1>
+    <p class="text-zinc-400 text-sm sm:text-base">Dimensionador Elétrico para Áudio e Iluminação</p>
+  </div>
+
+  <!-- Tabs -->
+  <div class="flex border-b border-zinc-700 mb-6 overflow-x-auto whitespace-nowrap pb-1">
+    <button onclick="showTab(0)" id="tab0" class="tab px-6 py-3 text-sm font-medium">Config</button>
+    <button onclick="showTab(1)" id="tab1" class="tab px-6 py-3 text-sm font-medium tab-active">Equipamentos</button>
+    <button onclick="showTab(2)" id="tab2" class="tab px-6 py-3 text-sm font-medium">Circuitos</button>
+    <button onclick="showTab(3)" id="tab3" class="tab px-6 py-3 text-sm font-medium">Resumo</button>
+  </div>
+
+  <!-- ABA CONFIGURAÇÕES -->
+  <div id="content0" class="tab-content hidden">
+    <div class="bg-zinc-900 rounded-2xl p-6 sm:p-8">
+      <h2 class="text-xl font-semibold mb-6">⚙️ Configurações do Sistema</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div>
+          <label class="block text-sm text-zinc-400 mb-1.5">Tipo de Sistema</label>
+          <select id="tipoSistema" onchange="atualizarTudo()" class="w-full bg-zinc-800 border border-zinc-700 rounded-xl p-3.5 text-base">
+            <option value="MONOFÁSICO">Monofásico</option>
+            <option value="BIFÁSICO">Bifásico</option>
+            <option value="TRIFÁSICO" selected>Trifásico</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm text-zinc-400 mb-1.5">Tensão Fase/Neutro</label>
+          <div class="flex gap-3">
+            <button onclick="setTensao(127)" id="btn127" class="flex-1 py-4 rounded-xl border border-zinc-700 text-base font-medium">127V</button>
+            <button onclick="setTensao(220)" id="btn220" class="flex-1 py-4 rounded-xl border border-emerald-500 btn-tensao-active text-base font-medium">220V</button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm text-zinc-400 mb-1.5">Fator de Simultaneidade</label>
+          <select id="simultaneidade" onchange="atualizarTudo()" class="w-full bg-zinc-800 border border-zinc-700 rounded-xl p-3.5 text-base">
+            <option value="0.8">0,8</option>
+            <option value="0.6">0,6</option>
+            <option value="0.5" selected>0,5</option>
+            <option value="0.4">0,4</option>
+            <option value="0.3">0,3</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm text-zinc-400 mb-1.5">Margem de Segurança</label>
+          <select id="margem" onchange="atualizarTudo()" class="w-full bg-zinc-800 border border-zinc-700 rounded-xl p-3.5 text-base">
+            <option value="1.0">1,00</option>
+            <option value="1.25" selected>1,25</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABA EQUIPAMENTOS -->
+  <div id="content1" class="tab-content">
+    <div class="bg-zinc-900 rounded-2xl p-6 sm:p-8">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-xl font-semibold">🔌 Equipamentos</h2>
+        <button onclick="adicionarEquipamento()" 
+                class="bg-emerald-600 hover:bg-emerald-700 px-6 py-3 rounded-xl flex items-center gap-2 text-sm font-medium active:scale-95 transition">
+          <i class="fas fa-plus"></i> Novo Equipamento
+        </button>
+      </div>
+      <div class="table-container overflow-x-auto rounded-xl border border-zinc-800">
+        <table class="w-full min-w-[900px]">
+          <thead class="bg-zinc-800 sticky top-0">
+            <tr>
+              <th class="p-3 text-left">Tipo</th>
+              <th class="p-3 text-left">Nome</th>
+              <th class="p-3 text-right">Potência (W)</th>
+              <th class="p-3 text-right">FP</th>
+              <th class="p-3 text-right">Qtd</th>
+              <th class="p-3 text-right">Corrente (A)</th>
+              <th class="p-3">Fase</th>
+              <th class="p-3">Circuito</th>
+              <th class="w-12"></th>
+            </tr>
+          </thead>
+          <tbody id="corpoTabela" class="text-sm"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABA CIRCUITOS -->
+  <div id="content2" class="tab-content hidden">
+    <div class="bg-zinc-900 rounded-2xl p-6 sm:p-8">
+      <h2 class="text-xl font-semibold mb-6">⚡ Dimensionamento por Circuito</h2>
+      <div class="table-container overflow-x-auto rounded-xl border border-zinc-800">
+        <table class="w-full min-w-[750px]">
+          <thead class="bg-zinc-800 sticky top-0">
+            <tr>
+              <th class="p-3">Circuito</th>
+              <th class="p-3 text-right">Fase A</th>
+              <th class="p-3 text-right">Fase B</th>
+              <th class="p-3 text-right">Fase C</th>
+              <th class="p-3 text-right font-bold">Corr. Máx</th>
+              <th class="p-3 text-right">Demanda</th>
+              <th class="p-3 text-center">Disjuntor</th>
+              <th class="p-3 text-center">Cabo (mm²)</th>
+            </tr>
+          </thead>
+          <tbody id="corpoCircuitos" class="text-sm"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABA RESUMO GERAL -->
+  <div id="content3" class="tab-content hidden">
+    <div class="bg-zinc-900 rounded-2xl p-6 sm:p-8">
+      <h2 class="text-xl font-semibold mb-6">📊 Resumo Geral do Sistema</h2>
+      
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4" id="fasesContainer"></div>
+
+      <div class="mt-8 space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div class="bg-zinc-800 p-6 rounded-2xl">
+            <p class="text-zinc-400 text-sm">Demanda Total</p>
+            <p class="text-3xl font-bold text-emerald-400 mt-2" id="demandaTotal">0.0 A</p>
+          </div>
+          <div class="bg-zinc-800 p-6 rounded-2xl">
+            <p class="text-zinc-400 text-sm">Disjuntor Geral</p>
+            <p class="text-3xl font-bold text-orange-400 mt-2" id="disjuntorGeral">—</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div class="bg-zinc-800 p-6 rounded-2xl">
+            <p class="text-zinc-400 text-sm">Cabo Geral</p>
+            <p class="text-3xl font-bold mt-2" id="caboGeral">—</p>
+          </div>
+          <div class="bg-zinc-800 p-6 rounded-2xl">
+            <p class="text-zinc-400 text-sm">Relé de Tensão</p>
+            <p class="text-3xl font-bold mt-2" id="releTensao">—</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div class="bg-zinc-800 p-6 rounded-2xl">
+            <p class="text-zinc-400 text-sm">DR Recomendado (30mA)</p>
+            <p class="text-3xl font-bold mt-2" id="drRecomendado">—</p>
+          </div>
+          <div class="bg-zinc-800 p-6 rounded-2xl">
+            <p class="text-zinc-400 text-sm">DPS (Tensão Nominal)</p>
+            <p class="text-3xl font-bold mt-2" id="dpsTensao">—</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="status" class="mt-10 text-center text-2xl font-bold"></div>
+    </div>
+  </div>
+</div>
+
+<!-- RODAPÉ -->
+<footer class="fixed bottom-0 left-0 right-0 bg-zinc-900 border-t border-zinc-800 py-5 px-6 text-center text-xs text-zinc-500 z-50">
+  <div class="max-w-7xl mx-auto">
+    <p class="mb-2">Desenvolvido por <span class="text-emerald-500 font-medium">@ivaldojota</span></p>
+    <div class="flex justify-center gap-8">
+      <a href="https://www.instagram.com/ivaldojota/" target="_blank" class="hover:text-pink-500 flex items-center gap-2 transition">
+        <i class="fab fa-instagram text-lg"></i>
+        <span>Instagram</span>
+      </a>
+      <a href="https://www.youtube.com/@ivaldojota-r2505" target="_blank" class="hover:text-red-500 flex items-center gap-2 transition">
+        <i class="fab fa-youtube text-lg"></i>
+        <span>YouTube</span>
+      </a>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ==================== VARIÁVEIS GLOBAIS ====================
+let equipamentos = [];
+let tensaoFN = 220;
+
+const tiposEquipamento = ["AMPLIFICADOR", "PERIFÉRICO", "INSTRUMENTO", "ILUMINAÇÃO", "MÁQUINA DE EFEITO", "TOMADAS DE SERVIÇO"];
+
+const caboPorDisjuntor = {
+  10: "2,5", 16: "2,5", 20: "4", 25: "4", 32: "6", 40: "6",
+  50: "10", 63: "10", 80: "16", 100: "25", 125: "35", 160: "50"
+};
+
+function getCabo(disj) {
+  return caboPorDisjuntor[disj] || "50";
+}
+
+// ==================== FUNÇÕES DE CÁLCULO ====================
+function setTensao(v) {
+  tensaoFN = v;
+  document.getElementById('btn127').classList.toggle('btn-tensao-active', v === 127);
+  document.getElementById('btn220').classList.toggle('btn-tensao-active', v === 220);
+  atualizarTudo();
+}
+
+function getTensaoUsada(fase) {
+  if (['A+B', 'AB', 'BC', 'CA'].includes(fase)) {
+    return tensaoFN === 127 ? 220 : 380;
+  }
+  return tensaoFN;
+}
+
+function calcularCorrente(eq) {
+  if (!eq.potencia || !eq.qtd) return 0;
+  const fp = parseFloat(eq.fp) || 0.95;
+  const tensao = getTensaoUsada(eq.fase);
+  
+  let i = (eq.fase === 'ABC') 
+    ? eq.potencia / (Math.sqrt(3) * tensao * fp)
+    : eq.potencia / (tensao * fp);
+  
+  return i * eq.qtd;
+}
+
+function getFasesDisponiveis() {
+  const tipo = document.getElementById('tipoSistema').value;
+  if (tipo === 'MONOFÁSICO') return ['A'];
+  if (tipo === 'BIFÁSICO') return ['A', 'B', 'A+B'];
+  return ['A', 'B', 'C', 'AB', 'BC', 'CA', 'ABC'];
+}
+
+// ==================== EQUIPAMENTOS ====================
+function adicionarEquipamento() {
+  equipamentos.push({
+    id: Date.now(),
+    tipo: "AMPLIFICADOR",
+    nome: "",
+    potencia: 1000,
+    fp: 0.95,
+    qtd: 1,
+    fase: "A",
+    circuito: "C1"
+  });
+  renderizarTudo();
+}
+
+function removerEquipamento(id) {
+  equipamentos = equipamentos.filter(e => e.id !== id);
+  renderizarTudo();
+}
+
+function atualizarCampo(id, campo, valor) {
+  const eq = equipamentos.find(e => e.id === id);
+  if (eq) {
+    eq[campo] = valor;
+    renderizarTudo();
+  }
+}
+
+function renderizarTabelaEquipamentos() {
+  const tbody = document.getElementById('corpoTabela');
+  tbody.innerHTML = '';
+  const fasesDisponiveis = getFasesDisponiveis();
+
+  equipamentos.forEach(eq => {
+    const corrente = calcularCorrente(eq);
+    const tr = document.createElement('tr');
+    tr.className = "border-b border-zinc-700 hover:bg-zinc-800";
+    tr.innerHTML = `
+      <td class="p-3"><select onchange="atualizarCampo(${eq.id}, 'tipo', this.value)" class="bg-zinc-800 border border-zinc-700 rounded p-1 w-full">${tiposEquipamento.map(t => `<option value="${t}" ${t===eq.tipo?'selected':''}>${t}</option>`).join('')}</select></td>
+      <td class="p-3"><input type="text" value="${eq.nome}" onchange="atualizarCampo(${eq.id}, 'nome', this.value)" placeholder="Nome" class="bg-zinc-800 border border-zinc-700 rounded p-2 w-full"></td>
+      <td class="p-3"><input type="number" value="${eq.potencia}" onchange="atualizarCampo(${eq.id}, 'potencia', Number(this.value)||0)" class="bg-zinc-800 border border-zinc-700 rounded p-2 w-full text-right"></td>
+      <td class="p-3">
+        <select onchange="atualizarCampo(${eq.id}, 'fp', parseFloat(this.value))" class="bg-zinc-800 border border-zinc-700 rounded p-1 w-full">
+          <option value="0.95" ${eq.fp == 0.95 ? 'selected' : ''}>0,95</option>
+          <option value="0.90" ${eq.fp == 0.90 ? 'selected' : ''}>0,90</option>
+          <option value="0.75" ${eq.fp == 0.75 ? 'selected' : ''}>0,75</option>
+          <option value="0.60" ${eq.fp == 0.60 ? 'selected' : ''}>0,60</option>
+          <option value="0.50" ${eq.fp == 0.50 ? 'selected' : ''}>0,50</option>
+        </select>
+      </td>
+      <td class="p-3"><input type="number" value="${eq.qtd}" onchange="atualizarCampo(${eq.id}, 'qtd', Number(this.value)||1)" class="bg-zinc-800 border border-zinc-700 rounded p-2 w-full text-right"></td>
+      <td class="p-3 text-right font-semibold text-emerald-400">${corrente.toFixed(1)}</td>
+      <td class="p-3"><select onchange="atualizarCampo(${eq.id}, 'fase', this.value)" class="bg-zinc-800 border border-zinc-700 rounded p-1 w-full">${fasesDisponiveis.map(f => `<option value="${f}" ${f===eq.fase?'selected':''}>${f}</option>`).join('')}</select></td>
+      <td class="p-3"><select onchange="atualizarCampo(${eq.id}, 'circuito', this.value)" class="bg-zinc-800 border border-zinc-700 rounded p-1 w-full">${Array.from({length:12},(_,i)=>`C${i+1}`).map(c=>`<option value="${c}" ${c===eq.circuito?'selected':''}>${c}</option>`).join('')}</select></td>
+      <td class="p-3"><button onclick="removerEquipamento(${eq.id})" class="text-red-500 hover:text-red-600"><i class="fas fa-trash"></i></button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// ==================== CIRCUITOS ====================
+function renderizarTabelaCircuitos() {
+  const tbody = document.getElementById('corpoCircuitos');
+  tbody.innerHTML = '';
+
+  const circuitosUsados = [...new Set(equipamentos.map(e => e.circuito))].sort();
+  const simult = parseFloat(document.getElementById('simultaneidade').value);
+  const margem = parseFloat(document.getElementById('margem').value);
+
+  circuitosUsados.forEach(circ => {
+    let fa = 0, fb = 0, fc = 0;
+
+    equipamentos.filter(eq => eq.circuito === circ).forEach(eq => {
+      const corr = calcularCorrente(eq);
+      if (eq.fase === 'ABC') {
+        const p = corr / 3; fa += p; fb += p; fc += p;
+      } else if (['A+B','AB'].includes(eq.fase)) {
+        const p = corr / 2; fa += p; fb += p;
+      } else if (eq.fase === 'BC') {
+        const p = corr / 2; fb += p; fc += p;
+      } else if (eq.fase === 'CA') {
+        const p = corr / 2; fc += p; fa += p;
+      } else {
+        if (eq.fase === 'A') fa += corr;
+        if (eq.fase === 'B') fb += corr;
+        if (eq.fase === 'C') fc += corr;
+      }
+    });
+
+    const corrMax = Math.max(fa, fb, fc);
+    const demanda = corrMax * simult * margem;
+    const disjuntores = [10,16,20,25,32,40,50,63,80,100,125,160];
+    const disj = disjuntores.find(d => d >= Math.ceil(demanda)) || 160;
+    const cabo = getCabo(disj);
+
+    const tr = document.createElement('tr');
+    tr.className = "border-b border-zinc-700 hover:bg-zinc-800";
+    tr.innerHTML = `
+      <td class="p-3 font-medium">${circ}</td>
+      <td class="p-3 text-right">${fa.toFixed(1)}</td>
+      <td class="p-3 text-right">${fb.toFixed(1)}</td>
+      <td class="p-3 text-right">${fc.toFixed(1)}</td>
+      <td class="p-3 text-right font-bold text-emerald-400">${corrMax.toFixed(1)} A</td>
+      <td class="p-3 text-right">${demanda.toFixed(1)} A</td>
+      <td class="p-3 text-center font-medium text-orange-400">${disj} A</td>
+      <td class="p-3 text-center">${cabo} mm²</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// ==================== RESUMO GERAL ====================
+function calcularResumoGeral() {
+  let fa = 0, fb = 0, fc = 0;
+
+  equipamentos.forEach(eq => {
+    const corr = calcularCorrente(eq);
+    if (eq.fase === 'ABC') { const p = corr/3; fa+=p; fb+=p; fc+=p; }
+    else if (['A+B','AB'].includes(eq.fase)) { const p = corr/2; fa+=p; fb+=p; }
+    else if (eq.fase === 'BC') { const p = corr/2; fb+=p; fc+=p; }
+    else if (eq.fase === 'CA') { const p = corr/2; fc+=p; fa+=p; }
+    else {
+      if (eq.fase === 'A') fa += corr;
+      if (eq.fase === 'B') fb += corr;
+      if (eq.fase === 'C') fc += corr;
+    }
+  });
+
+  const correnteMax = Math.max(fa, fb, fc);
+  const simult = parseFloat(document.getElementById('simultaneidade').value);
+  const margem = parseFloat(document.getElementById('margem').value);
+  const demandaTotal = correnteMax * simult * margem;
+
+  const disjuntores = [10,16,20,25,32,40,50,63,80,100,125,160];
+  const disjGeral = disjuntores.find(d => d >= Math.ceil(demandaTotal)) || 160;
+  const caboGeral = getCabo(disjGeral);
+
+  let rele = demandaTotal > 100 ? "—" : (demandaTotal > 80 ? "100 A" : demandaTotal > 63 ? "80 A" : "63 A");
+  let alerta = demandaTotal > 100 ? `<span class="text-red-500"> (Não há relé disponível)</span>` : "";
+
+  const drOptions = [25, 40, 63, 80, 100];
+  let drRecomendado = drOptions.find(d => d >= disjGeral) || 100;
+
+  const dpsTensao = tensaoFN === 127 ? "175 V" : "275 V";
+
+  document.getElementById('fasesContainer').innerHTML = `
+    <div class="bg-zinc-800 p-5 rounded-2xl"><p class="text-zinc-400 text-xs">Fase A</p><p class="text-2xl font-bold text-blue-400">${fa.toFixed(1)} A</p></div>
+    <div class="bg-zinc-800 p-5 rounded-2xl"><p class="text-zinc-400 text-xs">Fase B</p><p class="text-2xl font-bold text-yellow-400">${fb.toFixed(1)} A</p></div>
+    <div class="bg-zinc-800 p-5 rounded-2xl"><p class="text-zinc-400 text-xs">Fase C</p><p class="text-2xl font-bold text-purple-400">${fc.toFixed(1)} A</p></div>
+    <div class="bg-zinc-800 p-5 rounded-2xl border-2 border-emerald-500"><p class="text-zinc-400 text-xs">Pior Fase</p><p class="text-2xl font-bold text-emerald-500">${correnteMax.toFixed(1)} A</p></div>
+  `;
+
+  document.getElementById('demandaTotal').textContent = demandaTotal.toFixed(1) + " A";
+  document.getElementById('disjuntorGeral').textContent = disjGeral + " A";
+  document.getElementById('caboGeral').textContent = caboGeral + " mm²";
+  document.getElementById('releTensao').innerHTML = rele + alerta;
+  document.getElementById('drRecomendado').textContent = drRecomendado + " A";
+  document.getElementById('dpsTensao').textContent = dpsTensao;
+
+  const statusEl = document.getElementById('status');
+  if (demandaTotal > 100) statusEl.innerHTML = `Status: <span class="text-red-500">🔴 SOBRECARGA</span>`;
+  else if (demandaTotal > 80) statusEl.innerHTML = `Status: <span class="text-yellow-500">🟡 Atenção</span>`;
+  else statusEl.innerHTML = `Status: <span class="text-emerald-500">🟢 OK</span>`;
+}
+
+function renderizarTudo() {
+  renderizarTabelaEquipamentos();
+  renderizarTabelaCircuitos();
+  calcularResumoGeral();
+}
+
+function atualizarTudo() {
+  renderizarTudo();
+}
+
+function showTab(n) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+  document.getElementById(`content${n}`).classList.remove('hidden');
+  
+  document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('tab-active'));
+  document.getElementById(`tab${n}`).classList.add('tab-active');
+}
+
+// ==================== INICIALIZAÇÃO ====================
+setTensao(220);
+adicionarEquipamento();
+showTab(1);
+</script>
+
+</body>
+</html>
